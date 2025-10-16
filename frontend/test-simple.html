@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples - Integração Backend</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Simples - Backend</h1>
+        <p>Este é um teste básico para verificar se o backend está funcionando.</p>
+        
+        <button onclick="testBackend()">Testar Backend</button>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        async function testBackend() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testando conexão com backend...';
+
+            try {
+                console.log('Iniciando teste do backend...');
+                
+                // Teste 1: Health Check
+                const healthResponse = await fetch('http://localhost:3000/api/v1/health', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    mode: 'cors'
+                });
+
+                console.log('Health check response:', healthResponse);
+                
+                if (!healthResponse.ok) {
+                    throw new Error(`Health check failed: ${healthResponse.status}`);
+                }
+
+                const healthData = await healthResponse.json();
+                console.log('Health data:', healthData);
+
+                // Teste 2: Login
+                const loginResponse = await fetch('http://localhost:3000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    mode: 'cors',
+                    body: JSON.stringify({
+                        auth: {
+                            email: 'admin@example.com',
+                            password: 'admin123456'
+                        }
+                    })
+                });
+
+                console.log('Login response:', loginResponse);
+                
+                if (!loginResponse.ok) {
+                    throw new Error(`Login failed: ${loginResponse.status}`);
+                }
+
+                const loginData = await loginResponse.json();
+                console.log('Login data:', loginData);
+
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ BACKEND FUNCIONANDO PERFEITAMENTE!
+
+🔍 Health Check:
+Status: ${healthData.status}
+Timestamp: ${healthData.timestamp}
+Environment: ${healthData.environment}
+
+🔐 Login:
+Message: ${loginData.message}
+User: ${loginData.data.user.name}
+Email: ${loginData.data.user.email}
+Role: ${loginData.data.user.role}
+Token: ${loginData.data.token.substring(0, 50)}...
+
+🎉 Integração Frontend-Backend: FUNCIONANDO!`;
+
+            } catch (error) {
+                console.error('Erro no teste:', error);
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ ERRO: ${error.message}
+
+Possíveis soluções:
+1. Verifique se o servidor Rails está rodando na porta 3000
+2. Verifique se não há bloqueios de firewall
+3. Tente executar: rails server -p 3000
+4. Verifique o console do navegador (F12) para mais detalhes
+
+Detalhes do erro: ${error.stack}`;
+            }
+        }
+
+        // Teste automático ao carregar a página
+        window.onload = function() {
+            console.log('Página carregada, iniciando teste automático...');
+            setTimeout(testBackend, 1000);
+        };
+    </script>
+</body>
+</html>
+
+

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Integração Frontend-Backend</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste de Integração Frontend-Backend</h1>
+        
+        <div class="test-section">
+            <h3>1. Health Check</h3>
+            <p>Testa se o backend está funcionando</p>
+            <button onclick="testHealth()">Testar Health Check</button>
+            <div id="healthResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. Login</h3>
+            <p>Testa autenticação com o backend</p>
+            <input type="email" id="email" placeholder="Email" value="admin@example.com">
+            <input type="password" id="password" placeholder="Senha" value="admin123456">
+            <button onclick="testLogin()">Testar Login</button>
+            <div id="loginResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. Registro</h3>
+            <p>Testa registro de novo usuário</p>
+            <input type="text" id="regName" placeholder="Nome" value="Teste User">
+            <input type="email" id="regEmail" placeholder="Email" value="teste@example.com">
+            <input type="password" id="regPassword" placeholder="Senha" value="teste123456">
+            <button onclick="testRegister()">Testar Registro</button>
+            <div id="registerResult" class="result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. Listar Usuários</h3>
+            <p>Testa listagem de usuários (requer autenticação)</p>
+            <button onclick="testUsers()">Testar Lista de Usuários</button>
+            <div id="usersResult" class="result" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api/v1';
+        let authToken = null;
+
+        async function makeRequest(endpoint, options = {}) {
+            const url = `${API_BASE_URL}${endpoint}`;
+            const config = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    ...(authToken && { Authorization: `Bearer ${authToken}` }),
+                    ...options.headers,
+                },
+                mode: 'cors',
+                credentials: 'omit',
+                ...options,
+            };
+
+            try {
+                console.log('Making request to:', url);
+                console.log('Config:', config);
+                
+                const response = await fetch(url, config);
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                
+                let data;
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    data = await response.text();
+                }
+                
+                if (!response.ok) {
+                    throw new Error(data.message || data.error || `HTTP error! status: ${response.status}`);
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('Request failed:', error);
+                throw error;
+            }
+        }
+
+        async function testHealth() {
+            const resultDiv = document.getElementById('healthResult');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testando...';
+
+            try {
+                const response = await makeRequest('/health');
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Health Check OK!\n\n${JSON.stringify(response, null, 2)}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Erro: ${error.message}`;
+            }
+        }
+
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testando login...';
+
+            try {
+                const response = await makeRequest('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        auth: { email, password }
+                    }),
+                });
+
+                authToken = response.data?.token;
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Login realizado com sucesso!\n\nToken: ${authToken}\n\nDados do usuário:\n${JSON.stringify(response.data.user, null, 2)}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Erro no login: ${error.message}`;
+            }
+        }
+
+        async function testRegister() {
+            const resultDiv = document.getElementById('registerResult');
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testando registro...';
+
+            try {
+                const response = await makeRequest('/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        user: { name, email, password, password_confirmation: password }
+                    }),
+                });
+
+                authToken = response.data?.token;
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Registro realizado com sucesso!\n\nToken: ${authToken}\n\nDados do usuário:\n${JSON.stringify(response.data.user, null, 2)}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Erro no registro: ${error.message}`;
+            }
+        }
+
+        async function testUsers() {
+            const resultDiv = document.getElementById('usersResult');
+            
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result info';
+            resultDiv.textContent = 'Testando lista de usuários...';
+
+            if (!authToken) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ Você precisa fazer login primeiro para acessar a lista de usuários.';
+                return;
+            }
+
+            try {
+                const response = await makeRequest('/users');
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = `✅ Lista de usuários obtida com sucesso!\n\n${JSON.stringify(response, null, 2)}`;
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Erro ao obter usuários: ${error.message}`;
+            }
+        }
+
+        // Teste automático do health check ao carregar a página
+        window.onload = function() {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

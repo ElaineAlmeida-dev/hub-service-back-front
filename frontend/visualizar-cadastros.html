@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizar Cadastros - Backend</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .users-section {
+            padding: 30px;
+        }
+        
+        .section-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .refresh-btn:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .users-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .users-table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .users-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .user-id {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .user-email {
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .user-role {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .role-user {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .role-admin {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .status-active {
+            color: #4caf50;
+            font-weight: bold;
+        }
+        
+        .status-inactive {
+            color: #f44336;
+            font-weight: bold;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .timestamp {
+            font-size: 12px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Visualizar Cadastros</h1>
+            <p>Dados do Backend Rails + Banco SQLite</p>
+        </div>
+        
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalUsers">-</div>
+                <div class="stat-label">Total de Usuários</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="activeUsers">-</div>
+                <div class="stat-label">Usuários Ativos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="adminUsers">-</div>
+                <div class="stat-label">Administradores</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayUsers">-</div>
+                <div class="stat-label">Cadastrados Hoje</div>
+            </div>
+        </div>
+        
+        <div class="users-section">
+            <h2 class="section-title">👥 Lista de Usuários Cadastrados</h2>
+            <button class="refresh-btn" onclick="loadUsers()">🔄 Atualizar Dados</button>
+            
+            <div id="loading" class="loading">
+                Carregando dados do backend...
+            </div>
+            
+            <div id="error" class="error" style="display: none;"></div>
+            
+            <table class="users-table" id="usersTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Email</th>
+                        <th>Telefone</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Cadastrado em</th>
+                        <th>Último Login</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api/v1';
+
+        async function loadUsers() {
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const table = document.getElementById('usersTable');
+            const tableBody = document.getElementById('usersTableBody');
+            
+            // Mostrar loading
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            table.style.display = 'none';
+            
+            try {
+                console.log('Carregando usuários do backend...');
+                
+                const response = await fetch(`${API_BASE_URL}/users/list_public`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    mode: 'cors'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Dados recebidos:', data);
+                
+                // Atualizar estatísticas
+                updateStats(data.data);
+                
+                // Atualizar tabela
+                updateTable(data.data);
+                
+                // Esconder loading e mostrar tabela
+                loading.style.display = 'none';
+                table.style.display = 'table';
+                
+            } catch (err) {
+                console.error('Erro ao carregar usuários:', err);
+                loading.style.display = 'none';
+                error.style.display = 'block';
+                error.textContent = `Erro ao carregar dados: ${err.message}`;
+            }
+        }
+        
+        function updateStats(users) {
+            const total = users.length;
+            const active = users.filter(u => u.active).length;
+            const admins = users.filter(u => u.role === 'admin').length;
+            const today = users.filter(u => {
+                const userDate = new Date(u.created_at);
+                const today = new Date();
+                return userDate.toDateString() === today.toDateString();
+            }).length;
+            
+            document.getElementById('totalUsers').textContent = total;
+            document.getElementById('activeUsers').textContent = active;
+            document.getElementById('adminUsers').textContent = admins;
+            document.getElementById('todayUsers').textContent = today;
+        }
+        
+        function updateTable(users) {
+            const tableBody = document.getElementById('usersTableBody');
+            tableBody.innerHTML = '';
+            
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                
+                const createdDate = new Date(user.created_at).toLocaleString('pt-BR');
+                const lastLogin = user.last_login_at ? 
+                    new Date(user.last_login_at).toLocaleString('pt-BR') : 
+                    'Nunca';
+                
+                row.innerHTML = `
+                    <td class="user-id">#${user.id}</td>
+                    <td><strong>${user.name}</strong></td>
+                    <td class="user-email">${user.email}</td>
+                    <td>${user.phone || '-'}</td>
+                    <td><span class="user-role role-${user.role}">${user.role}</span></td>
+                    <td class="status-${user.active ? 'active' : 'inactive'}">
+                        ${user.active ? '✅ Ativo' : '❌ Inativo'}
+                    </td>
+                    <td class="timestamp">${createdDate}</td>
+                    <td class="timestamp">${lastLogin}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // Carregar dados ao abrir a página
+        window.onload = function() {
+            console.log('Página carregada, buscando dados do backend...');
+            loadUsers();
+        };
+        
+        // Atualizar dados a cada 30 segundos
+        setInterval(loadUsers, 30000);
+    </script>
+</body>
+</html>
+
+

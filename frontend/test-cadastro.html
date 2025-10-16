@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Cadastro - Frontend</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .loading {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Teste de Cadastro - Frontend</h1>
+        
+        <form id="cadastroForm">
+            <div class="form-group">
+                <label for="name">Nome Completo:</label>
+                <input type="text" id="name" name="name" required value="João da Silva">
+            </div>
+            
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required value="joao.silva@example.com">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Senha:</label>
+                <input type="password" id="password" name="password" required value="12345678">
+            </div>
+            
+            <div class="form-group">
+                <label for="password_confirmation">Confirmar Senha:</label>
+                <input type="password" id="password_confirmation" name="password_confirmation" required value="12345678">
+            </div>
+            
+            <button type="submit" id="submitBtn">Cadastrar Usuário</button>
+        </form>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api/v1';
+
+        // Função para fazer requisições
+        async function makeRequest(endpoint, options = {}) {
+            const url = `${API_BASE_URL}${endpoint}`;
+            const config = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                mode: 'cors',
+                ...options,
+            };
+
+            console.log('Fazendo requisição para:', url);
+            console.log('Configuração:', config);
+
+            try {
+                const response = await fetch(url, config);
+                console.log('Status da resposta:', response.status);
+                console.log('Headers da resposta:', [...response.headers.entries()]);
+                
+                let data;
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    data = await response.json();
+                } else {
+                    data = await response.text();
+                }
+                
+                console.log('Dados da resposta:', data);
+                
+                if (!response.ok) {
+                    throw new Error(data.message || data.error || `HTTP error! status: ${response.status}`);
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('Erro na requisição:', error);
+                throw error;
+            }
+        }
+
+        // Função para mostrar resultado
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+        }
+
+        // Função para cadastrar usuário
+        async function cadastrarUsuario(userData) {
+            try {
+                showResult('Enviando dados para o backend...', 'loading');
+                
+                const response = await makeRequest('/auth/register', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        auth: userData
+                    }),
+                });
+
+                showResult(`✅ CADASTRO REALIZADO COM SUCESSO!
+
+📋 Dados do usuário:
+• ID: ${response.data.user.id}
+• Nome: ${response.data.user.name}
+• Email: ${response.data.user.email}
+• Role: ${response.data.user.role}
+• Ativo: ${response.data.user.active}
+• Criado em: ${new Date(response.data.user.created_at).toLocaleString('pt-BR')}
+
+🔑 Token de autenticação:
+${response.data.token ? response.data.token.substring(0, 50) + '...' : 'N/A'}
+
+🎉 Usuário cadastrado e autenticado com sucesso!`, 'success');
+
+            } catch (error) {
+                console.error('Erro no cadastro:', error);
+                showResult(`❌ ERRO NO CADASTRO:
+
+${error.message}
+
+🔍 Possíveis causas:
+• Backend não está rodando na porta 3000
+• Problema de CORS
+• Dados inválidos
+• Email já cadastrado
+
+💡 Verifique:
+1. Se o servidor Rails está rodando: rails server
+2. Se não há erros no console (F12)
+3. Se os dados estão corretos`, 'error');
+            }
+        }
+
+        // Event listener para o formulário
+        document.getElementById('cadastroForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Cadastrando...';
+            
+            const formData = new FormData(e.target);
+            const userData = {
+                name: formData.get('name'),
+                email: formData.get('email'),
+                password: formData.get('password'),
+                password_confirmation: formData.get('password_confirmation')
+            };
+            
+            // Validação básica
+            if (userData.password !== userData.password_confirmation) {
+                showResult('❌ As senhas não coincidem!', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Cadastrar Usuário';
+                return;
+            }
+            
+            await cadastrarUsuario(userData);
+            
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Cadastrar Usuário';
+        });
+
+        // Teste automático ao carregar a página
+        window.onload = function() {
+            console.log('Página carregada, testando conexão com backend...');
+            
+            // Teste rápido de conectividade
+            makeRequest('/health')
+                .then(response => {
+                    console.log('✅ Backend conectado:', response);
+                    showResult('✅ Backend conectado e funcionando!\n\nVocê pode fazer o cadastro agora.', 'success');
+                })
+                .catch(error => {
+                    console.error('❌ Erro de conexão:', error);
+                    showResult('❌ Não foi possível conectar com o backend.\n\nVerifique se o servidor Rails está rodando na porta 3000.', 'error');
+                });
+        };
+    </script>
+</body>
+</html>
+
+
